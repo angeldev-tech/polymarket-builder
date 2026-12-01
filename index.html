@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en" data-vds-theme="obsidian-quant" data-vds-shell="web">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Polymarket Builder - Gasless Order Router &amp; Copy-Trade Cards</title>
+  <meta name="description" content="Non-custodial Polymarket CLOB V2 gasless order router and shareable copy-trade pick cards by @angel-dev-il." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" />
+  <link rel="stylesheet" href="./venture-ds.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="vds-topbar">
+    <div class="vds-container vds-topbar-inner">
+      <div class="vds-brand">
+        <span class="vds-brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19V5l8 5 8-5v14l-8-5-8 5z"/>
+          </svg>
+        </span>
+        <div>
+          <div>Polymarket Builder</div>
+          <span id="builder-status" class="vds-badge">Builder Active (50 bps)</span>
+        </div>
+      </div>
+      <div class="wallet-bar">
+        <input id="wallet-input" class="vds-input vds-mono" type="text" aria-label="Trader EVM Wallet" placeholder="0xYourWalletAddress (or Connect)" />
+        <button id="connect-btn" type="button" class="vds-btn vds-btn-secondary btn-secondary">Connect Wallet</button>
+      </div>
+    </div>
+  </header>
+
+  <section id="shared-pick-banner" class="vds-container hidden" style="margin-top:1.25rem">
+    <div class="pick-card" style="max-width:none">
+      <div class="vds-badge" id="shared-pick-badge">Gasless Copy-Trade Card · @angel-dev-il</div>
+      <h1 id="shared-pick-question" style="margin-top:0.65rem;font-size:1.25rem"></h1>
+      <div class="pick-metrics" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+        <div><span>Outcome</span><strong id="shared-pick-outcome" class="vds-mono"> - </strong></div>
+        <div><span>Side</span><strong id="shared-pick-side" class="vds-mono"> - </strong></div>
+        <div><span>Target Price</span><strong id="shared-pick-price" class="vds-mono"> - </strong></div>
+        <div><span>Suggested</span><strong id="shared-pick-usdc" class="vds-mono"> - </strong></div>
+      </div>
+      <p id="shared-pick-thesis" class="thesis"></p>
+      <div class="actions-row">
+        <button id="copy-pick-btn" type="button" class="vds-btn vds-btn-primary btn-primary">Copy This Trade ($0 Gas)</button>
+        <button id="dismiss-pick-btn" type="button" class="vds-btn vds-btn-secondary btn-secondary">Dismiss Card</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="vds-container layout">
+    <section class="vds-card panel markets-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Live Markets (Gamma API)</h2>
+          <p id="markets-source" class="vds-muted" style="font-size:0.8rem">Select any binary or multi-outcome book to route via Relayer V2</p>
+        </div>
+        <div class="search-row">
+          <input id="search-input" class="vds-input" type="search" aria-label="Search markets" placeholder="Search election, crypto, macro…" />
+          <button id="search-btn" type="button" class="vds-btn vds-btn-secondary btn-secondary">Search</button>
+        </div>
+      </div>
+      <div id="markets-list" class="markets-list">Loading live markets…</div>
+    </section>
+
+    <section class="vds-bezel">
+      <div class="vds-bezel-core panel ticket-panel">
+        <h2>Gasless Order Ticket</h2>
+        <div id="selected-market" class="selected-market">Select a market from the left to route an order.</div>
+
+        <form id="order-form" class="form-grid">
+          <label class="vds-field">
+            <span class="vds-label">Outcome</span>
+            <select id="outcome-select" class="vds-select"></select>
+          </label>
+          <div class="split-2">
+            <label class="vds-field">
+              <span class="vds-label">Side</span>
+              <select id="side-select" class="vds-select">
+                <option value="BUY">BUY</option>
+                <option value="SELL">SELL</option>
+              </select>
+            </label>
+            <label class="vds-field">
+              <span class="vds-label">Order Type</span>
+              <select id="order-type-select" class="vds-select">
+                <option value="TAKER">TAKER (50 bps)</option>
+                <option value="MAKER">MAKER (0 bps)</option>
+              </select>
+            </label>
+          </div>
+          <div class="split-2">
+            <label class="vds-field">
+              <span class="vds-label">Limit Price (0.01 – 0.99)</span>
+              <input id="price-input" class="vds-input vds-mono vds-num" type="number" step="0.01" min="0.01" max="0.99" value="0.50" />
+            </label>
+            <label class="vds-field">
+              <span class="vds-label">Notional (USDC)</span>
+              <input id="notional-input" class="vds-input vds-mono vds-num" type="number" step="1" min="1" value="25" />
+            </label>
+          </div>
+          <div class="fee-box vds-mono vds-num" id="fee-box">
+            Builder Fee (50 bps): <strong>$0.1250 USDC</strong> &middot; Gas: <strong>$0.00 (Polymarket Relayer)</strong>
+          </div>
+          <div class="actions-row">
+            <button type="submit" class="vds-btn vds-btn-primary btn-primary">Prepare &amp; Sign ($0 Gas)</button>
+            <button type="button" id="create-pick-btn" class="vds-btn vds-btn-secondary btn-secondary">Shareable Pick Card</button>
+          </div>
+        </form>
+
+        <div id="order-result" class="result-box hidden"></div>
+
+        <div id="pick-modal" class="pick-box hidden">
+          <h3>Shareable Copy-Trade Card</h3>
+          <div class="vds-field" style="margin-top:0.5rem">
+            <label class="vds-label" for="thesis-input">Conviction Thesis</label>
+            <input id="thesis-input" class="vds-input" type="text" placeholder="Short thesis (e.g. Market underpricing Q4 catalyst)" />
+          </div>
+          <div class="vds-field" style="margin-top:0.5rem">
+            <label class="vds-label" for="handle-input">Creator Handle</label>
+            <input id="handle-input" class="vds-input vds-mono" type="text" value="@angel-dev-il" />
+          </div>
+          <button id="save-pick-btn" type="button" class="vds-btn vds-btn-primary vds-btn-full btn-primary" style="margin-top:0.75rem">Generate Share Link &amp; Copy</button>
+          <pre id="promo-output" class="vds-code promo-output hidden" style="margin-top:0.65rem"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
